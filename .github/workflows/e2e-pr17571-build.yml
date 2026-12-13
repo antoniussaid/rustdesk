@@ -1,4 +1,4 @@
-# Throwaway: builds PR #17571 (62711b3) and the same tree with the fix reverted, for the final-head wheel e2e.
+# Throwaway: builds PR #17571 (1828b76) and the same tree with the fix reverted, for the final-head wheel e2e.
 # Nothing is signed or published.
 name: PR 17571 final wheel builds
 
