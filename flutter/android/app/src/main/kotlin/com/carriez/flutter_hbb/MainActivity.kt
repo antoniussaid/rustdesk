@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.media.MediaCodecInfo
 import android.media.MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
@@ -56,6 +57,8 @@ class MainActivity : FlutterActivity() {
     private val channelTag = "mChannel"
     private val logTag = "mMainActivity"
     private var mainService: MainService? = null
+    // Handle unclassified keyboard-cover trackpad finger streams before Flutter sees them.
+    private val trackpadFix by lazy { TrackpadFix(resources.displayMetrics.density) { Log.d(logTag, it) } }
     private sealed class PendingPicker {
         data class ImportFiles(val result: MethodChannel.Result) : PendingPicker()
         data class ExportFile(val source: File, val result: MethodChannel.Result) : PendingPicker()
@@ -118,6 +121,19 @@ class MainActivity : FlutterActivity() {
             findViewById<FlutterView>(FlutterActivity.FLUTTER_VIEW_ID)?.requestFocus()
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        return trackpadFix.handleTouch(
+            ev,
+            { super.dispatchTouchEvent(it) },
+            { super.dispatchGenericMotionEvent(it) }
+        ) ?: super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        return trackpadFix.handleGeneric(ev) { super.dispatchGenericMotionEvent(it) }
+            ?: super.dispatchGenericMotionEvent(ev)
     }
 
     private fun requestMediaProjection() {
