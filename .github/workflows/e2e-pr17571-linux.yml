@@ -1,0 +1,59 @@
+# Throwaway: PR #17571 final-head wheel e2e on a native Xorg controller, against a host container on the
+# same runner that logs every wheel button it receives. RUN-linux: the PR's Full Flutter CI run, then a
+# master one (Linux debs).
+name: PR 17571 final wheel e2e Linux
+
+on:
+  push:
+    branches: [e2e/pr17571-final]
+    paths: [e2e/pr17571/RUN-linux]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: e2e/pr17571
+
+      - name: Read run ids
+        id: runs
+        run: |
+          echo "ci=$(sed -n 1p e2e/pr17571/RUN-linux)" >> "$GITHUB_OUTPUT"
+          echo "base=$(sed -n 2p e2e/pr17571/RUN-linux)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rustdesk-1.5.5-x86_64.deb
+          path: ${{ runner.temp }}/w/pr
+          run-id: ${{ steps.runs.outputs.ci }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rustdesk-1.5.5-x86_64.deb
+          path: ${{ runner.temp }}/w/base
+          run-id: ${{ steps.runs.outputs.base }}
+          github-token: ${{ github.token }}
+
+      - name: Name the debs
+        run: |
+          mv "$RUNNER_TEMP"/w/base/*.deb "$RUNNER_TEMP/w/base.deb"
+          mv "$RUNNER_TEMP"/w/pr/*.deb "$RUNNER_TEMP/w/pr.deb"
+          sha256sum "$RUNNER_TEMP"/w/*.deb
+
+      - name: Run the wheel cases
+        run: bash e2e/pr17571/linux.sh "$RUNNER_TEMP/w/out" "$RUNNER_TEMP/w/base.deb" "$RUNNER_TEMP/w/pr.deb"
+
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-results
+          path: ${{ runner.temp }}/w/out
+          retention-days: 3

@@ -1,0 +1,30 @@
+#!/usr/bin/python3 -I
+# Fake loginctl for a container without logind: one active local x11 session for uid 1000 on seat0.
+import sys
+props = dict(Id="1", User="1000", Name="ubuntu", Seat="seat0", TTY="tty2", VTNr="2", Remote="no",
+             Service="lightdm", Type="x11", Class="user", Active="yes", State="active",
+             IdleHint="no", LockedHint="no", Display=":99", Leader="1")
+args = sys.argv[1:]
+if not args or args[0] == "list-sessions":
+    if "--no-legend" not in args:
+        print("SESSION  UID USER   SEAT  TTY")
+    print("      1 1000 ubuntu seat0 tty2")
+    if "--no-legend" not in args:
+        print("\n1 sessions listed.")
+    sys.exit(0)
+if args[0] == "show-session":
+    want, value_only, rest = [], False, []
+    it = iter(args[1:])
+    for a in it:
+        if a == "-p": want.append(next(it, ""))
+        elif a.startswith("--property="): want.append(a.split("=", 1)[1])
+        elif a.startswith("-p"): want.append(a[2:])
+        elif a == "--value": value_only = True
+        elif a in ("--all", "-a", "--"): pass
+        else: rest.append(a)
+    keys = [k for w in want for k in w.split(",")] or list(props)
+    for k in keys:
+        if k in props:
+            print(props[k] if value_only else f"{k}={props[k]}")
+    sys.exit(0)
+sys.exit(0)
